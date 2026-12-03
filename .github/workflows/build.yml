@@ -75,11 +75,11 @@ jobs:
               -replace '#define _GLOBAL_HELP_WEBSITE ".*"', "#define _GLOBAL_HELP_WEBSITE `"$sup`"" | Set-Content microsip/define.h -Encoding UTF8
           }
 
-      - name: Checkout PJSIP (2.14.1)
+      - name: Checkout PJSIP (2.18)
         uses: actions/checkout@v4
         with:
           repository: pjsip/pjproject
-          ref: "2.14.1"
+          ref: "2.18"
           path: pjproject
 
       - name: Checkout SQLiteCpp (3.3.2)
