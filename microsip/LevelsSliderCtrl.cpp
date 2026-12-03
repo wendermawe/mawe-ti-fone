@@ -29,7 +29,7 @@ void CLevelsSliderCtrl::OnCustomDraw(NMHDR* pNotifyStruct, LRESULT* result)
                 else {
                     rect.DeflateRect(MulDiv(3, dpiY, 96), MulDiv(6, dpiY, 96));
                 }
-                pDC->FillSolidRect(&rect, RGB(170, 170, 170));
+                pDC->FillSolidRect(&rect, RGB(243, 244, 246));
             }
             *result = CDRF_SKIPDEFAULT;
             break;
@@ -60,7 +60,7 @@ void CLevelsSliderCtrl::OnCustomDraw(NMHDR* pNotifyStruct, LRESULT* result)
                     else {
                         pDC->FillSolidRect(CRect(rect.left, rect.top, rect.right, rect.bottom), !IsDark ? GetSysColor(COLOR_WINDOW) : RGB(0, 0, 0));
                     }
-                    pDC->FillSolidRect(CRect(rect.left, selmin, rect.right, selmax), hot ? RGB(255, 0, 0) : GetSysColor(COLOR_HIGHLIGHT));
+                    pDC->FillSolidRect(CRect(rect.left, selmin, rect.right, selmax), hot ? RGB(239, 68, 68) : RGB(217, 54, 78));
                     pDC->ExcludeClipRect(rect);
                 }
                 else {
@@ -79,7 +79,7 @@ void CLevelsSliderCtrl::OnCustomDraw(NMHDR* pNotifyStruct, LRESULT* result)
                     else {
                         pDC->FillSolidRect(CRect(rect.left, rect.top, rect.right, rect.bottom), !IsDark ? GetSysColor(COLOR_WINDOW) : RGB(0, 0, 0));
                     }
-                    pDC->FillSolidRect(CRect(selmin, rect.top, selmax, rect.bottom), hot ? RGB(255, 0, 0) : GetSysColor(COLOR_HIGHLIGHT));
+                    pDC->FillSolidRect(CRect(selmin, rect.top, selmax, rect.bottom), hot ? RGB(239, 68, 68) : RGB(217, 54, 78));
                     pDC->ExcludeClipRect(rect);
                 }
             }

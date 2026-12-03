@@ -30,10 +30,10 @@ CButtonBottom::CButtonBottom()
 
     m_bEnableActiveAccessibility = FALSE;
 
-	m_clrButton = RGB(255, 255, 255);
-	m_clrButtonHover = RGB(224, 238, 249);
-	m_clrButtonPushed = RGB(92, 145, 219);
-	m_clrButtonText = RGB(0, 0, 0);
+	m_clrButton = RGB(27, 29, 33);
+	m_clrButtonHover = RGB(46, 50, 60);
+	m_clrButtonPushed = RGB(217, 54, 78);
+	m_clrButtonText = RGB(243, 244, 246);
 	m_clrButtonTextPushed = RGB(255, 255, 255);
 }
 

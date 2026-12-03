@@ -49,40 +49,39 @@ BOOL CThemeDialog::OnInitDialog()
 
 HBRUSH CThemeDialog::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
 {
+    static HBRUSH s_brBg = CreateSolidBrush(RGB(20, 21, 23));       // #141517 MAWE Dark BG
+    static HBRUSH s_brInput = CreateSolidBrush(RGB(27, 29, 33));    // #1b1d21 MAWE Card/Input
     if (m_bAllowDark) {
-        //WHITE_BRUSH	RGB(255, 255, 255)
-        //LTGRAY_BRUSH	RGB(192, 192, 192)
-        //GRAY_BRUSH	RGB(128, 128, 128)
-        //DKGRAY_BRUSH	RGB(64, 64, 64)
-        //BLACK_BRUSH	RGB(0, 0, 0)
         if (m_nLastDark == 1) {
             switch (nCtlColor)
             {
             case CTLCOLOR_EDIT:
-                SetTextColor(pDC->m_hDC, RGB(255, 255, 255));
-                pDC->SetBkMode(TRANSPARENT);
-                return CreateSolidBrush(RGB(51, 51, 51));
+                SetTextColor(pDC->m_hDC, RGB(243, 244, 246));
+                SetBkColor(pDC->m_hDC, RGB(27, 29, 33));
+                return s_brInput;
             case CTLCOLOR_LISTBOX:
-                SetTextColor(pDC->m_hDC, RGB(255, 255, 255));
-                return CreateSolidBrush(RGB(51, 51, 51));
+                SetTextColor(pDC->m_hDC, RGB(243, 244, 246));
+                SetBkColor(pDC->m_hDC, RGB(27, 29, 33));
+                return s_brInput;
             case CTLCOLOR_STATIC:
                 wchar_t cls[64];
                 GetClassName(pWnd->m_hWnd, cls, 64);
                 if (wcscmp(cls, L"SysLink") == 0) {
-                    SetTextColor(pDC->m_hDC, RGB(77, 178, 255));
+                    SetTextColor(pDC->m_hDC, RGB(217, 54, 78));     // #d9364e MAWE Crimson
                 }
                 else {
-                    SetTextColor(pDC->m_hDC, RGB(255, 255, 255));
+                    SetTextColor(pDC->m_hDC, RGB(243, 244, 246));
                 }
-                SetBkColor(pDC->m_hDC, RGB(64, 64, 64));
+                SetBkColor(pDC->m_hDC, RGB(20, 21, 23));
                 pDC->SetBkMode(TRANSPARENT);
-                return (HBRUSH)GetStockObject(DKGRAY_BRUSH);
+                return s_brBg;
             case CTLCOLOR_BTN:
-                SetBkColor(pDC->m_hDC, RGB(64, 64, 64));
+                SetTextColor(pDC->m_hDC, RGB(243, 244, 246));
+                SetBkColor(pDC->m_hDC, RGB(20, 21, 23));
                 pDC->SetBkMode(TRANSPARENT);
-                return (HBRUSH)GetStockObject(DKGRAY_BRUSH);
+                return s_brBg;
             case CTLCOLOR_DLG:
-                return (HBRUSH)GetStockObject(DKGRAY_BRUSH);
+                return s_brBg;
             }
         }
     }
@@ -101,18 +100,8 @@ void CThemeDialog::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
 
 void CThemeDialog::ApplyTheme()
 {
-    DWORD value = 1;
-    DWORD size = sizeof(value);
-    RegGetValueW(
-        HKEY_CURRENT_USER,
-        L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
-        L"AppsUseLightTheme",
-        RRF_RT_REG_DWORD,
-        nullptr,
-        &value, // 0 = Dark
-        &size
-    );
-    BOOL currentDark = (value == 0);
+    // MAWE TI: sempre aplica o tema escuro moderno (barra de titulo + controles)
+    BOOL currentDark = TRUE;
     if (m_nLastDark == -1 || currentDark != m_nLastDark) {
         m_nLastDark = currentDark;
         DwmSetWindowAttribute(

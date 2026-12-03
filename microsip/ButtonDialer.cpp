@@ -73,7 +73,7 @@ void CButtonDialer::PreSubclassWindow()
 	else {
 		dpiY = 96;
 	}
-	StringCchCopy(lf.lfFaceName, LF_FACESIZE, _T("Microsoft Sans Serif"));
+	StringCchCopy(lf.lfFaceName, LF_FACESIZE, _T("Segoe UI"));
 	m_FontLetters.CreateFontIndirect(&lf);
 
 	DWORD dwStyle = ::GetClassLong(m_hWnd, GCL_STYLE);
@@ -112,87 +112,71 @@ void CButtonDialer::OnMouseMove(UINT nFlags, CPoint point)
 void CButtonDialer::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct)
 {
 	CDC dc;
-	dc.Attach(lpDrawItemStruct->hDC);		//Get device context object
-	CRect rt;
-	rt = lpDrawItemStruct->rcItem;		//Get button rect
-	dc.FillSolidRect(rt, dc.GetBkColor());
+	dc.Attach(lpDrawItemStruct->hDC);
+	CRect rt = lpDrawItemStruct->rcItem;
+	dc.FillSolidRect(rt, RGB(20, 21, 23)); // #141517 fundo escuro MAWE TI
 	dc.SetBkMode(TRANSPARENT);
 
-	CRect rtl = rt;
-	UINT state = lpDrawItemStruct->itemState;	//Get state of the button
-    
-    UINT uStyleTheme = RBS_NORMAL;
-    if (m_hTheme) {
-        if ((state & ODS_SELECTED)) {
-            uStyleTheme = PBS_PRESSED;
-        }
-        else if (GetCapture() == this) {
-            uStyleTheme = PBS_HOT;
-        }
-    }
+	UINT state = lpDrawItemStruct->itemState;
+	bool isPressed = (state & ODS_SELECTED) != 0;
+	bool isHot = (GetCapture() == this);
 
-    if (m_hTheme) {
-        DrawThemeBackground(m_hTheme, dc.m_hDC,
-            BP_PUSHBUTTON, uStyleTheme,
-            rt, NULL);
-    }
-    else {
-        UINT uStyle = DFCS_BUTTONPUSH;
-        if ((state & ODS_SELECTED)) {
-            uStyle |= DFCS_PUSHED;
-            rtl.left += 1;
-            rtl.top += 1;
-        }
-        dc.DrawFrameControl(rt, DFC_BUTTON, uStyle);
-    }
+	COLORREF fillClr = RGB(35, 38, 45);      // #23262d normal
+	COLORREF borderClr = RGB(44, 47, 54);    // #2c2f36 borda sutil
+	COLORREF textClr = RGB(243, 244, 246);   // #f3f4f6 branco suave
+	COLORREF subClr = RGB(156, 163, 175);    // #9ca3af cinza letras
+
+	if (isPressed) {
+		fillClr = RGB(217, 54, 78);          // #d9364e carmim MAWE TI
+		borderClr = RGB(217, 54, 78);
+		textClr = RGB(255, 255, 255);
+		subClr = RGB(255, 228, 232);
+	}
+	else if (isHot) {
+		fillClr = RGB(46, 50, 60);           // #2e323c hover
+		borderClr = RGB(217, 54, 78);        // #d9364e destaque carmim
+	}
+
+	CRect btnRt = rt;
+	btnRt.DeflateRect(1, 1);
+	int radius = MulDiv(10, dpiY, 96);
+
+	CBrush br(fillClr);
+	CPen pen(PS_SOLID, 1, borderClr);
+	CBrush* pOldBr = dc.SelectObject(&br);
+	CPen* pOldPen = dc.SelectObject(&pen);
+	dc.RoundRect(btnRt, CPoint(radius, radius));
+	dc.SelectObject(pOldBr);
+	dc.SelectObject(pOldPen);
+
+	CRect rtl = btnRt;
+	if (isPressed) {
+		rtl.OffsetRect(0, 1);
+	}
 
 	CString strTemp;
-	GetWindowText(strTemp);		// Get the caption which have been set
+	GetWindowText(strTemp);
 
 	int x12 = MulDiv(12, dpiY, 96);
 	int x14 = MulDiv(14, dpiY, 96);
 	int x4 = MulDiv(4, dpiY, 96);
 
 	CString letters;
-	COLORREF crOldColor;
-    bool useTheme = m_hTheme;
+	COLORREF crOldColor = dc.SetTextColor(textClr);
 	if (!forceNumeric && m_map.Lookup(strTemp, letters)) {
 		rtl.left += x14;
-        if (useTheme) {
-            DrawThemeText(m_hTheme, dc.GetSafeHdc(), BP_PUSHBUTTON, uStyleTheme, strTemp, -1, DT_LEFT | DT_VCENTER | DT_SINGLELINE, 0, rtl);
-        }
-        else {
-            dc.DrawText(strTemp, rtl, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
-        }
+		dc.DrawText(strTemp, rtl, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 		HFONT hOldFont = (HFONT)SelectObject(dc.m_hDC, m_FontLetters);
-		// Do your text drawing
 		rtl.left += x12;
 		rtl.right -= x4;
-		crOldColor = dc.SetTextColor(RGB(127, 127, 127));
+		dc.SetTextColor(subClr);
 		dc.DrawText(letters, rtl, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
-		dc.SetTextColor(crOldColor);
-		// Always select the old font back into the DC
 		SelectObject(dc.m_hDC, hOldFont);
 	}
 	else {
-		if (forceNumeric) {
-			crOldColor = dc.SetTextColor(RGB(80, 80, 80));
-		}
-		else {
-			crOldColor = dc.SetTextColor(RGB(127, 127, 127));
-		}
-		dc.DrawText(strTemp, rt, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-		dc.SetTextColor(crOldColor);
+		dc.SetTextColor(forceNumeric ? textClr : subClr);
+		dc.DrawText(strTemp, rtl, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 	}
-
-	if ((state & ODS_FOCUS))       // If the button is focused
-	{
-		int iChange = 3;
-		rt.top += iChange;
-		rt.left += iChange;
-		rt.right -= iChange;
-		rt.bottom -= iChange;
-		dc.DrawFocusRect(rt);
-	}
+	dc.SetTextColor(crOldColor);
 	dc.Detach();
 }

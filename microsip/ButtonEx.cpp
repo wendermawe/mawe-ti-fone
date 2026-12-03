@@ -50,8 +50,8 @@ BOOL CButtonEx::EnableWindow(BOOL bEnable)
         Invalidate();
     }
     else {
-        SetTextColor(RGB(0, 0, 0));
-        SetFaceColor(RGB(222, 222, 222), FALSE);
+        SetTextColor(RGB(107, 114, 128));
+        SetFaceColor(RGB(35, 38, 45), FALSE);
         Invalidate();
     }
     return CMFCButton::EnableWindow(bEnable);

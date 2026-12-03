@@ -32,7 +32,7 @@ protected:
     //}}AFX_VIRTUAL
 
 protected:
-    bool m_bAllowDark = false;
+    bool m_bAllowDark = true;
     BYTE m_nLastDark = -1;
     //{{AFX_MSG(CThemeDialog)
     virtual BOOL OnInitDialog();

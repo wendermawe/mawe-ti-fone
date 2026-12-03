@@ -150,7 +150,7 @@ jobs:
             /p:PlatformVersion=$env:WINDOWS_SDK `
             /m /v:minimal
 
-      - name: Empacotar MAWE-TI-Fone-Portatil.zip
+      - name: Empacotar MAWE-TI-Fone-Portatil.zip e Setup-MAWE-TI-Fone.exe
         shell: pwsh
         run: |
           $exe = Get-ChildItem -Path "pjproject/microsip" -Filter "MAWE-TI-Fone.exe" -Recurse | Select-Object -First 1
@@ -160,11 +160,23 @@ jobs:
           Copy-Item "dist-assets/langpack_ptbr.txt" "release/MAWE-TI-Fone/langpack_ptbr.txt"
           Copy-Item "dist-assets/microsip.ini.template" "release/MAWE-TI-Fone/microsip.ini"
           Compress-Archive -Path "release/MAWE-TI-Fone/*" -DestinationPath "release/MAWE-TI-Fone-Portatil.zip" -Force
-          Get-Item "release/MAWE-TI-Fone-Portatil.zip"
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $isccPath = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            if (Test-Path $isccPath) { $iscc = $isccPath }
+          } else { $iscc = $iscc.Source }
+          if ($iscc) {
+            & $iscc "installer/mawe-ti-fone.iss"
+          } else {
+            Write-Warning "Inno Setup (ISCC.exe) nao encontrado no runner."
+          }
+          Get-ChildItem "release" -File
 
-      - name: Publicar Artefato (MAWE-TI-Fone-Portatil.zip)
+      - name: Publicar Artefatos (Portatil + Instalador)
         uses: actions/upload-artifact@v4
         with:
-          name: MAWE-TI-Fone-Portatil
-          path: release/MAWE-TI-Fone-Portatil.zip
+          name: MAWE-TI-Fone-Release
+          path: |
+            release/MAWE-TI-Fone-Portatil.zip
+            release/Setup-MAWE-TI-Fone.exe
           retention-days: 90
