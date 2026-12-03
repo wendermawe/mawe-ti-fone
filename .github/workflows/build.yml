@@ -1,0 +1,148 @@
+name: Build MAWE TI Fone (Windows)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      brand_name:
+        description: "Nome do aplicativo (ex: MAWE TI Fone)"
+        required: false
+        default: "MAWE TI Fone"
+      company_name:
+        description: "Nome da empresa (ex: MAWE TI - mawe.com.br)"
+        required: false
+        default: "MAWE TI - mawe.com.br"
+      website_url:
+        description: "URL do site oficial"
+        required: false
+        default: "https://mawe.com.br/"
+      support_url:
+        description: "URL de suporte"
+        required: false
+        default: "https://suporte.mawe.com.br/"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout MAWE TI Fone
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild (Visual Studio 2022)
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Aplicar White-Label (workflow_dispatch)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        shell: pwsh
+        run: |
+          $brand = "${{ inputs.brand_name }}"
+          $company = "${{ inputs.company_name }}"
+          $site = "${{ inputs.website_url }}"
+          $sup = "${{ inputs.support_url }}"
+          if ($brand) {
+            (Get-Content microsip/const.h) -replace '#define _GLOBAL_NAME ".*"', "#define _GLOBAL_NAME `"$brand`"" | Set-Content microsip/const.h -Encoding UTF8
+          }
+          if ($company) {
+            (Get-Content microsip/const.h) -replace '#define _GLOBAL_COMPANY ".*"', "#define _GLOBAL_COMPANY `"$company`"" | Set-Content microsip/const.h -Encoding UTF8
+          }
+          if ($site) {
+            (Get-Content microsip/define.h) -replace '#define _GLOBAL_MENU_WEBSITE ".*"', "#define _GLOBAL_MENU_WEBSITE `"$site`"" | Set-Content microsip/define.h -Encoding UTF8
+          }
+          if ($sup) {
+            (Get-Content microsip/define.h) -replace '#define _GLOBAL_MENU_HELP ".*"', "#define _GLOBAL_MENU_HELP `"$sup`"" `
+              -replace '#define _GLOBAL_MENU_ISSUES ".*"', "#define _GLOBAL_MENU_ISSUES `"$sup`"" `
+              -replace '#define _GLOBAL_HELP_WEBSITE ".*"', "#define _GLOBAL_HELP_WEBSITE `"$sup`"" | Set-Content microsip/define.h -Encoding UTF8
+          }
+
+      - name: Checkout PJSIP (2.14.1)
+        uses: actions/checkout@v4
+        with:
+          repository: pjsip/pjproject
+          ref: "2.14.1"
+          path: pjproject
+
+      - name: Checkout SQLiteCpp (3.3.2)
+        uses: actions/checkout@v4
+        with:
+          repository: SRombauts/SQLiteCpp
+          ref: "3.3.2"
+          submodules: recursive
+          path: SQLiteCpp
+
+      - name: Compilar SQLiteCpp (Win32 Release /MT)
+        shell: pwsh
+        run: |
+          cmake -S SQLiteCpp -B SQLiteCpp/build -A Win32 `
+            -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded `
+            -DSQLITECPP_RUN_CPPLINT=OFF `
+            -DSQLITECPP_RUN_CPPCHECK=OFF `
+            -DSQLITECPP_BUILD_EXAMPLES=OFF `
+            -DSQLITECPP_BUILD_TESTS=OFF
+          cmake --build SQLiteCpp/build --config Release --parallel
+          New-Item -ItemType Directory -Force -Path "pjproject/third_party/SQLiteCpp/Win32/Release" | Out-Null
+          Copy-Item -Recurse -Force "SQLiteCpp/include/SQLiteCpp" "pjproject/third_party/SQLiteCpp/SQLiteCpp"
+          Copy-Item -Force "SQLiteCpp/sqlite3/sqlite3.h" "pjproject/third_party/SQLiteCpp/"
+          Copy-Item -Force "SQLiteCpp/build/Release/SQLiteCpp.lib" "pjproject/third_party/SQLiteCpp/Win32/Release/"
+          Copy-Item -Force "SQLiteCpp/build/sqlite3/Release/sqlite3.lib" "pjproject/third_party/SQLiteCpp/Win32/Release/"
+
+      - name: Configurar PJSIP config_site.h (Audio-Only Lite)
+        shell: pwsh
+        run: |
+          @"
+          #define PJ_CONFIG_WIN32 1
+          #define PJMEDIA_HAS_VIDEO 0
+          #define PJ_HAS_SSL_SOCK 0
+          #define PJMEDIA_HAS_SRTP 0
+          #define PJMEDIA_HAS_OPUS_CODEC 0
+          #define PJMEDIA_HAS_BCG729 0
+          #include <pj/config_site_sample.h>
+          "@ | Set-Content -Path "pjproject/pjlib/include/pj/config_site.h" -Encoding ASCII
+
+      - name: Compilar PJSIP (libpjproject Release-Static Win32)
+        shell: pwsh
+        run: |
+          $sdk = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\Include" | Sort-Object Name -Descending | Select-Object -First 1).Name
+          echo "WINDOWS_SDK=$sdk" >> $env:GITHUB_ENV
+          msbuild pjproject/pjproject-vs14.sln `
+            /t:libpjproject `
+            /p:Configuration=Release-Static `
+            /p:Platform=Win32 `
+            /p:PlatformToolset=v143 `
+            /p:WindowsTargetPlatformVersion=$sdk `
+            /p:BuildToolset=v143 `
+            /p:PlatformVersion=$sdk `
+            /m /v:minimal
+
+      - name: Compilar MAWE-TI-Fone.exe (Release Win32 Static)
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse -Force "microsip" "pjproject/microsip"
+          msbuild pjproject/microsip/microsip.vcxproj `
+            /p:Configuration=Release `
+            /p:Platform=Win32 `
+            /p:PlatformToolset=v143 `
+            /p:BuildToolset=v143 `
+            /p:WindowsTargetPlatformVersion=$env:WINDOWS_SDK `
+            /p:PlatformVersion=$env:WINDOWS_SDK `
+            /m /v:minimal
+
+      - name: Empacotar MAWE-TI-Fone-Portatil.zip
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path "pjproject/microsip" -Filter "MAWE-TI-Fone.exe" -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "MAWE-TI-Fone.exe nao encontrado!" }
+          New-Item -ItemType Directory -Force -Path "release/MAWE-TI-Fone" | Out-Null
+          Copy-Item $exe.FullName "release/MAWE-TI-Fone/MAWE-TI-Fone.exe"
+          Copy-Item "dist-assets/langpack_ptbr.txt" "release/MAWE-TI-Fone/langpack_ptbr.txt"
+          Copy-Item "dist-assets/microsip.ini.template" "release/MAWE-TI-Fone/microsip.ini"
+          Compress-Archive -Path "release/MAWE-TI-Fone/*" -DestinationPath "release/MAWE-TI-Fone-Portatil.zip" -Force
+          Get-Item "release/MAWE-TI-Fone-Portatil.zip"
+
+      - name: Publicar Artefato (MAWE-TI-Fone-Portatil.zip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAWE-TI-Fone-Portatil
+          path: release/MAWE-TI-Fone-Portatil.zip
+          retention-days: 90

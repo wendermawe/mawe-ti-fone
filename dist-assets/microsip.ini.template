@@ -1,0 +1,32 @@
+[Settings]
+accountId=1
+langPack=langpack_ptbr.txt
+updatesInterval=never
+singleMode=1
+autoAnswer=0
+enableLocalAccount=0
+ringingSound=
+audioCodecs=PCMA/8000/1 PCMU/8000/1
+
+[Account1]
+label=MAWE TI - Ramal 100
+server=172.16.0.5
+proxy=
+domain=172.16.0.5
+username=100
+password=TROCAR_SENHA_DO_RAMAL
+authID=100
+displayName=MAWE TI
+dialingPrefix=
+dialPlan=
+hideCID=0
+voicemailNumber=
+transport=udp
+publicAddr=
+SRTP=
+registerRefresh=300
+keepAlive=15
+publish=0
+ICE=0
+allowRewrite=0
+disableSessionTimer=0

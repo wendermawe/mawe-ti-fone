@@ -1,0 +1,58 @@
+﻿Language Pack
+Last-Modified: 2026-12-03
+[Phone]
+Telefone
+[Logs]
+Histórico
+[Contacts]
+Contatos
+[Call]
+Ligar
+[End Call]
+Desligar
+[Answer]
+Atender
+[Decline]
+Recusar
+[Hold]
+Espera
+[Transfer]
+Transferir
+[Attended Transfer]
+Transferência Assistida
+[Mute]
+Mudo
+[Conference]
+Conferência
+[Add Account...]
+Adicionar Conta...
+[Edit Account...]
+Editar Conta...
+[Settings]
+Configurações
+[Exit]
+Sair
+[Online]
+Online
+[Connecting...]
+Conectando...
+[Ringtone]
+Toque
+[Call failed]
+Chamada falhou
+[Incoming Call]
+Chamada Recebida
+[Calling]
+Chamando
+[Connected]
+Conectado
+[Duration]
+Duração
+[Name]
+Nome
+[Number]
+Número
+[Time]
+Hora
+[Info]
+Detalhes
