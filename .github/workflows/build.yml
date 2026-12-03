@@ -94,7 +94,10 @@ jobs:
         shell: pwsh
         run: |
           cmake -S SQLiteCpp -B SQLiteCpp/build -A Win32 `
+            -DCMAKE_POLICY_DEFAULT_CMP0091=NEW `
             -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded `
+            -DCMAKE_CXX_FLAGS_RELEASE="/MT /O2 /DNDEBUG" `
+            -DCMAKE_C_FLAGS_RELEASE="/MT /O2 /DNDEBUG" `
             -DSQLITECPP_RUN_CPPLINT=OFF `
             -DSQLITECPP_RUN_CPPCHECK=OFF `
             -DSQLITECPP_BUILD_EXAMPLES=OFF `
