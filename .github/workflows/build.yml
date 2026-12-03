@@ -33,19 +33,24 @@ jobs:
       - name: Setup MSBuild (Visual Studio 2022)
         uses: microsoft/setup-msbuild@v2
 
-      - name: Garantir MFC (ATLMFC) instalado
+      - name: Garantir MFC x86 Static (uafxcw.lib) e detectar Toolset
         shell: pwsh
         run: |
-          $mfc = Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -Filter "mfc140u.lib" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $mfc) {
-            Write-Host "Instalando componente MFC (VC.ATLMFC)..."
-            $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-            $installPath = & $vswhere -latest -products * -property installationPath
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * -property installationPath
+          Write-Host "VS InstallPath: $installPath"
+          $mfcX86 = Get-ChildItem "$installPath\VC\Tools\MSVC" -Filter "uafxcw.lib" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "\\atlmfc\\lib\\x86\\" } | Select-Object -First 1
+          if (-not $mfcX86) {
+            Write-Host "Instalando MFC x86/x64 via Visual Studio Installer..."
             $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
-            Start-Process -FilePath $installer -ArgumentList "modify --installPath `"$installPath`" --add Microsoft.VisualStudio.Component.VC.ATLMFC --quiet --norestart --nocache" -Wait
-          } else {
-            Write-Host "MFC encontrado: $($mfc.FullName)"
+            Start-Process -FilePath $installer -ArgumentList "modify --installPath `"$installPath`" --add Microsoft.VisualStudio.Component.VC.ATLMFC --add Microsoft.VisualStudio.Component.VC.v143.MFC --quiet --norestart --nocache" -Wait
+            $mfcX86 = Get-ChildItem "$installPath\VC\Tools\MSVC" -Filter "uafxcw.lib" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "\\atlmfc\\lib\\x86\\" } | Select-Object -First 1
           }
+          if (-not $mfcX86) { throw "uafxcw.lib (MFC x86 Static) nao encontrado apos instalacao!" }
+          Write-Host "MFC x86 Static encontrado: $($mfcX86.FullName)"
+          if ($mfcX86.FullName -match "MSVC\\14\.5") { $ts = "v145" } else { $ts = "v143" }
+          Write-Host "Usando PlatformToolset=$ts"
+          echo "VS_TOOLSET=$ts" >> $env:GITHUB_ENV
 
       - name: Aplicar White-Label (workflow_dispatch)
         if: ${{ github.event_name == 'workflow_dispatch' }}
@@ -123,9 +128,9 @@ jobs:
             /t:libpjproject `
             /p:Configuration=Release-Static `
             /p:Platform=Win32 `
-            /p:PlatformToolset=v143 `
+            /p:PlatformToolset=$env:VS_TOOLSET `
             /p:WindowsTargetPlatformVersion=$sdk `
-            /p:BuildToolset=v143 `
+            /p:BuildToolset=$env:VS_TOOLSET `
             /p:PlatformVersion=$sdk `
             /m /v:minimal
 
@@ -136,8 +141,8 @@ jobs:
           msbuild pjproject/microsip/microsip.vcxproj `
             /p:Configuration=Release `
             /p:Platform=Win32 `
-            /p:PlatformToolset=v143 `
-            /p:BuildToolset=v143 `
+            /p:PlatformToolset=$env:VS_TOOLSET `
+            /p:BuildToolset=$env:VS_TOOLSET `
             /p:WindowsTargetPlatformVersion=$env:WINDOWS_SDK `
             /p:PlatformVersion=$env:WINDOWS_SDK `
             /m /v:minimal
