@@ -94,7 +94,7 @@ jobs:
           #define PJ_CONFIG_WIN32 1
           #define PJMEDIA_HAS_VIDEO 0
           #define PJ_HAS_SSL_SOCK 0
-          #define PJMEDIA_HAS_SRTP 0
+          #define PJMEDIA_HAS_SRTP 1
           #define PJMEDIA_HAS_OPUS_CODEC 0
           #define PJMEDIA_HAS_BCG729 0
           #include <pj/config_site_sample.h>

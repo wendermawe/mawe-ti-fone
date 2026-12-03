@@ -21,7 +21,7 @@
 #include "const.h"
 
 #define _GLOBAL_DPI
-#define _GLOBAL_DTLS
+// #define _GLOBAL_DTLS (desativado no build Lite sem OpenSSL)
 
 #define STR_SZ 256
 
