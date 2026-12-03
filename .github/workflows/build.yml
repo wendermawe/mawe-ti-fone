@@ -24,7 +24,7 @@ on:
 
 jobs:
   build-windows:
-    runs-on: windows-latest
+    runs-on: windows-2022
 
     steps:
       - name: Checkout MAWE TI Fone
@@ -32,6 +32,20 @@ jobs:
 
       - name: Setup MSBuild (Visual Studio 2022)
         uses: microsoft/setup-msbuild@v2
+
+      - name: Garantir MFC (ATLMFC) instalado
+        shell: pwsh
+        run: |
+          $mfc = Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -Filter "mfc140u.lib" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $mfc) {
+            Write-Host "Instalando componente MFC (VC.ATLMFC)..."
+            $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+            $installPath = & $vswhere -latest -products * -property installationPath
+            $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
+            Start-Process -FilePath $installer -ArgumentList "modify --installPath `"$installPath`" --add Microsoft.VisualStudio.Component.VC.ATLMFC --quiet --norestart --nocache" -Wait
+          } else {
+            Write-Host "MFC encontrado: $($mfc.FullName)"
+          }
 
       - name: Aplicar White-Label (workflow_dispatch)
         if: ${{ github.event_name == 'workflow_dispatch' }}
